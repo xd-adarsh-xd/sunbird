@@ -2034,7 +2034,8 @@ declare namespace Phoenix {
     }): Remover;
     /// Observes or intercepts any Phoenix view event (e.g. `"rowDoubleTap"`, `"press"`),
     /// filtered by event name in Rust. With `intercept: true`, return `false` to pass the event
-    /// back to Phoenix; any other return consumes it. Desktop Phoenix sends `"rowDoubleTap"` and
+    /// back to Phoenix; any other return consumes it. Events on views a plugin mounted with a
+    /// handler of their own (Android) always reach that handler: hooks only watch them. Desktop Phoenix sends `"rowDoubleTap"` and
     /// `"rowClick"` (a single left click) on message rows; a `rowClick` handler returning `true`
     /// keeps the click from Discord.
     onEvent(

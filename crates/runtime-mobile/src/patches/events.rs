@@ -242,11 +242,20 @@ impl Patches {
       });
    }
 
+   /// Whether an intercepting event hook may take an event on `node` from
+   /// where it goes next. A plugin's own node with a handler always reaches
+   /// that handler: an event the hook let go would go back to Rust, which
+   /// has no such node, and the plugin's button would never fire.
+   fn hooks_may_take(&self, node: i32) -> bool {
+      node < FIRST_ID || !self.handlers.contains_key(&node)
+   }
+
    fn hook_view(&self, node: i32, event: Key, payload: &Value, raw: &[u8]) -> bool {
-      let intercept = self
-         .event_hooks
-         .iter()
-         .any(|hook| hook.event == event && hook.intercept);
+      let intercept = self.hooks_may_take(node)
+         && self
+            .event_hooks
+            .iter()
+            .any(|hook| hook.event == event && hook.intercept);
       let message_id = payload
          .field(Prop::INDEX.key())
          .and_then(Value::as_i32)
@@ -485,5 +494,24 @@ impl Patches {
          }
       }
       None
+   }
+}
+
+#[cfg(test)]
+mod tests {
+   use super::*;
+
+   #[test]
+   fn hooks_never_take_events_from_plugin_handlers() {
+      let mut state = Patches::default();
+      let button = FIRST_ID + 1;
+      state.handlers.insert(button, Handler::Mounted {
+         mount:   1,
+         press:   Some(0),
+         dismiss: None,
+      });
+      assert!(!state.hooks_may_take(button));
+      assert!(state.hooks_may_take(FIRST_ID + 2), "no handler of its own");
+      assert!(state.hooks_may_take(5), "one of Phoenix's own nodes");
    }
 }
